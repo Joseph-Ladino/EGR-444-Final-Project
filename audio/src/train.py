@@ -41,8 +41,9 @@ def main():
 
     # Set up optimizer, cross-entropy loss, and checkpoint output folder
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=cfg["epochs"])
     loss_fn = nn.CrossEntropyLoss()
-    ckpt_path = Path(cfg["ckpt_path"])
+    ckpt_path = Path(cfg["data"]["ckpt_path"])
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
 
     best_val = 0.0
@@ -73,9 +74,10 @@ def main():
             best_val = val_acc
             checkpoint = {"cfg": cfg, "model_state": model.state_dict(), "char_to_idx": meta["char_to_idx"], "idx_to_label": meta["idx_to_label"]}
             torch.save(checkpoint, ckpt_path)
+        scheduler.step()
 
    # Load best saved checkpoint before running final test evaluation
-    best_ckpt = torch.load(ckpt_path, map_location=device)
+    best_ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     model.load_state_dict(best_ckpt["model_state"])
     test_acc = accuracy(model, test_loader, device)
     print(f"Test Acc: {test_acc:.4f}")
