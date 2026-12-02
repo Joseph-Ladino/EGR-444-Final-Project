@@ -10,7 +10,7 @@ def load_rows(csv_path):
     with open(csv_path, newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file) # maps each row's values to column names from header row
         for row in reader:
-            text = row["text"].strip() # Remove leading/trailing spaces around phrase and target bin label
+            text = row["text"].strip().lower() # Remove leading/trailing spaces around phrase and target bin label
             label = row["label"].strip()
             rows.append((text, label))
     return rows
@@ -88,8 +88,8 @@ def make_loader(pairs, vocab, max_len, batch_size, shuffle):
 def build_loaders(cfg):
     """Split data 80/10/10 and return train, val, and test DataLoaders plus metadata"""
     # Load rows and determine ordered list of class labels
-    rows = load_rows(cfg["csv_path"])
-    labels = get_labels(rows, cfg["bin_ids_path"])
+    rows = load_rows(cfg["data"]["csv_path"])
+    labels = get_labels(rows, cfg["data"]["bin_ids_path"])
 
     # Build lookup dictionaries converting label strings to class indices
     label_to_idx = {}
