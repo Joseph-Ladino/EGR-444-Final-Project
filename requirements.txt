@@ -1,0 +1,9 @@
+numpy
+torch==2.6.0
+PyYAML
+matplotlib
+ipykernel
+pandas
+python-dotenv
+psutil
+nvidia-ml-py
