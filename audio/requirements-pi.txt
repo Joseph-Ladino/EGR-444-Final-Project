@@ -3,4 +3,4 @@ opencv-python-headless
 faster-whisper
 sounddevice
 scipy
-pyav<19
+av<19

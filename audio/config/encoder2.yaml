@@ -1,7 +1,7 @@
 data:
   csv_path: data/tcn_training_data.csv
   bin_ids_path: data/BIN_IDS.txt
-  ckpt_path: checkpoints/encoder_best.pt
+  ckpt_path: checkpoints/encoder2_best.pt
 model:
   type: encoder
 seed: 42

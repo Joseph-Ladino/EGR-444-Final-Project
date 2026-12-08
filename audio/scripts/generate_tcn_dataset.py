@@ -49,8 +49,8 @@ stutter_carriers = ["uh grab the", "fetch the um", "give me... wait, the", "i ne
 stt_errors = ["graph the", "catch the", "give me a", "i need to", "pull be", "pitch the", "gab the"]
 carriers = clean_carriers * 5 + stutter_carriers * 2 + stt_errors
 
-res_units = ["ohms", "ohm", "homes", "r", ""]
-cap_units = ["microfarads", "microfarad", "mikes", "mike", "u f", "uf", "you eff", "micro farads", "m F", "micro"]
+res_units = ["ohms", "ohm", "homes", "r", "are", ""]
+cap_units = ["microfarads", "microfarad", "mikes", "mike", "u f", "uf", "you eff", "micro farads", "m F", "micro", "micron"]
 volt_units = ["volts", "volt", "v", "vee", "b"]
 
 def get_res_id(val):

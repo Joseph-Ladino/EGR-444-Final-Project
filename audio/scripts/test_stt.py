@@ -37,7 +37,7 @@ def main() -> None:
         audio_path = sys.argv[1]
 
     # Transcribe speech to text first, then run the single gated intent predictor
-    stt = SpeechTranscriber(model_size="base.en", device="cpu", compute_type="int8")
+    stt = SpeechTranscriber(model_size="tiny.en", device="cpu", compute_type="int8")
     predictor = IntentPredictor(CKPT_PATH, threshold=THRESHOLD)
     transcript = stt.transcribe(audio_path)
     result = predictor.predict(transcript)

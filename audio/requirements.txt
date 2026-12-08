@@ -10,4 +10,4 @@ nvidia-ml-py
 faster-whisper
 sounddevice
 scipy
-pyav<19
+av<19

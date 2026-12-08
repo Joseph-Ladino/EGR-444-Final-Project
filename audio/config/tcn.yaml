@@ -1,7 +1,7 @@
 data:
   csv_path: data/tcn_training_data.csv
   bin_ids_path: data/BIN_IDS.txt
-  ckpt_path: tcn_bin_classifier.pt
+  ckpt_path: checkpoints/tcn_bin_classifier.pt
 model:
   type: tcn
 seed: 42
