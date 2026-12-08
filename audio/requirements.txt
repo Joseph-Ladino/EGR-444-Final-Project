@@ -7,3 +7,7 @@ pandas
 python-dotenv
 psutil
 nvidia-ml-py
+faster-whisper
+sounddevice
+scipy
+pyav<19

@@ -2,7 +2,7 @@ import sys
 from src.predict import IntentPredictor 
 from src.stt import SpeechTranscriber
 
-CKPT_PATH = "tcn_bin_classifier.pt"
+CKPT_PATH = "checkpoints/encoder2_best.pt"
 THRESHOLD = 0.80 
 
 def record_wav(out_path: str, seconds: int = 3, sample_rate: int = 16000) -> str:
