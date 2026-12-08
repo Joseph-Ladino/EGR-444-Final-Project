@@ -1,3 +1,9 @@
+data:
+  csv_path: data/tcn_training_data.csv
+  bin_ids_path: data/BIN_IDS.txt
+  ckpt_path: tcn_bin_classifier.pt
+model:
+  type: tcn
 seed: 42
 batch_size: 128
 epochs: 8
@@ -8,7 +14,3 @@ embed_dim: 64
 channels: 128
 dilations: [1, 2, 4]
 dropout: 0.15
-
-csv_path: data/tcn_training_data.csv
-bin_ids_path: data/BIN_IDS.txt
-ckpt_path: tcn_bin_classifier.pt
