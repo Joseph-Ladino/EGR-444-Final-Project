@@ -6,6 +6,7 @@ import torch.nn as nn
 import yaml
 from dataset import build_loaders
 from model import build_model
+import matplotlib.pyplot as plt
 
 def accuracy(model, loader, device):
     """Compute classification accuracy across a DataLoader."""
@@ -47,6 +48,8 @@ def main():
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
 
     best_val = 0.0
+    train_losses = []
+    val_accs = []
     for epoch in range(1, cfg["epochs"] + 1):
         # Train for one pass over training set
         model.train()
@@ -67,6 +70,8 @@ def main():
         # Evaluate on validation data and log progress
         val_acc = accuracy(model, val_loader, device)
         avg_loss = running_loss / len(train_loader.dataset)
+        train_losses.append(avg_loss)
+        val_accs.append(val_acc)
         print(f"Epoch {epoch:02d} | Loss: {avg_loss:.4f} | Val Acc: {val_acc:.4f}")
 
         # Save a checkpoint whenever validation accuracy matches or beats the best score so far
@@ -81,6 +86,29 @@ def main():
     model.load_state_dict(best_ckpt["model_state"])
     test_acc = accuracy(model, test_loader, device)
     print(f"Test Acc: {test_acc:.4f}")
+    epochs_axis = range(1, len(train_losses) + 1)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+
+    ax1.plot(epochs_axis, train_losses, marker="o", linewidth=1.8)
+    ax1.set_title("Training Loss")
+    ax1.set_xlabel("Epoch")
+    ax1.set_ylabel("Cross-Entropy Loss")
+    ax1.grid(True, alpha=0.3)
+
+    ax2.plot(epochs_axis, val_accs, marker="o", linewidth=1.8)
+    ax2.set_title("Validation Accuracy")
+    ax2.set_xlabel("Epoch")
+    ax2.set_ylabel("Accuracy")
+    ax2.set_ylim(0, 1.05)
+    ax2.grid(True, alpha=0.3)
+
+    fig.suptitle(f"Training Summary (Test Acc: {test_acc:.4f})")
+    fig.tight_layout()
+
+    plot_path = ckpt_path.parent / "training_curves.png"
+    fig.savefig(plot_path, dpi=200)
+    plt.close(fig)
+    print(f"Saved plot to {plot_path}")
 
 if __name__ == "__main__":
     main()
