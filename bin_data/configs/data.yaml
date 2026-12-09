@@ -1,0 +1,6 @@
+path: /bin_data
+train: jpgs/train
+validate: jpgs/validate
+
+# Bin names will go here
+names:

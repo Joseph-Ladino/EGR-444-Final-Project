@@ -6,3 +6,12 @@
 .vscode/launch.json
 .vscode/ipch
 compile_commands.json
+
+# env
+.venv-download/
+.venv/
+bin_data/jpgs/*.jpeg
+
+# misc
+**/__pycache__/
+.DS_Store4
