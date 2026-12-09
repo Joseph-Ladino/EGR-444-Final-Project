@@ -11,3 +11,5 @@ faster-whisper
 sounddevice
 scipy
 av<19
+rapidocr
+onnxruntime

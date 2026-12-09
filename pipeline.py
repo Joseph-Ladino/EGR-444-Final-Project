@@ -1,30 +1,32 @@
 import subprocess
 import json
-from multiprocessing import Process
+import numpy as np
+import cv2
+
 from audio.src.predict import IntentPredictor
+from onnxdetector import ONNXDetector
+from labelocr import read_and_classify_labels
 
 WAKEWORD_COMMAND = ["bash", "./stream_wakeword.sh"]
 
 AUDIO_RECORD_DURATION = 5 # seconds
 AUDIO_RECORD_COMMAND = ["arecord", "-r", "16000", "-f", "S16_LE", "-d", str(AUDIO_RECORD_DURATION), "./recordings/command.wav"]
 
-AUDIO_STT_COMMAND = ["bash", "./speech_to_text.sh"]
+AUDIO_STT_COMMAND = ["bash", "./speech_to_text_moonlight.sh"]
 
 VIDEO_RECORD_NUMBER_STILLS = 3
-VIDEO_RECORD_COMMAND = ["rpicam-still", "--immediate", "--encoding", "png", "--output", "bins.png"] # filename will be updated in video_record
+VIDEO_RECORD_COMMAND = [
+    "rpicam-still",
+    "--nopreview",
+    "-t", "500",          # 500ms AE/AWB warmup (way better than --immediate)
+    "--width", "1920",
+    "--height", "1080",
+    "--encoding", "jpg",
+    "--output", "-",      # write JPEG bytes to stdout instead of disk
+]
 
 audio_model = IntentPredictor("./audio/checkpoints/encoder2_best.pt")
-
-# https://stackoverflow.com/a/7207336
-def runInParallel(*fns):
-    proc = []
-    for fn in fns:
-        p = Process(target=fn)
-        p.start()
-        proc.append(p)
-        
-    for p in proc:
-        p.join()
+detector = ONNXDetector("./model_full.onnx", imgsz=640, conf_thresh=0.4)
 
 def listen_wakeword():
     proc = subprocess.Popen(
@@ -47,51 +49,48 @@ def listen_wakeword():
         if not passed_logs:
             continue
 
-        if line.find("keyword"):
+        if line.find("keyword") != -1:
             print("DETECTED")
             break
 
     proc.terminate()
 
 
-def audio_record():
-    proc = subprocess.Popen(
-        AUDIO_RECORD_COMMAND
+# returns captured video frame, audio saved to recordings/command.wav
+def take_recordings():
+    audio_proc = subprocess.Popen(AUDIO_RECORD_COMMAND)
+    
+    # Grab the frame immediately while audio is recording
+    video_proc = subprocess.Popen(
+        VIDEO_RECORD_COMMAND,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
     )
 
+    # Grab frame while audio is still recording
+    jpg_bytes, _ = video_proc.communicate(timeout=5)
+    frame = cv2.imdecode(np.frombuffer(jpg_bytes, np.uint8), cv2.IMREAD_COLOR)
+
     try:
-        proc.wait(AUDIO_RECORD_DURATION + 2)
+        audio_proc.wait(AUDIO_RECORD_DURATION + 2)
     except:
-        proc.terminate()
+        audio_proc.terminate()
         print("ERROR RECORDING AUDIO")
 
-def video_record():
-    for i in range(VIDEO_RECORD_NUMBER_STILLS):
-        VIDEO_RECORD_COMMAND[-1] = f"./recordings/bins_{i}.png"
-        proc = subprocess.Popen(
-            VIDEO_RECORD_COMMAND
-        )
+    return frame
 
-        try:
-            proc.wait(4) # kinda arbitrary wait time
-        except:
-            proc.terminate()
-            print("ERROR RECORDING VIDEO STILLS")
-
-def take_recordings():
-    runInParallel(audio_record, video_record)
-
-def get_audio_text():
+def parse_recordings(frame):
     proc = subprocess.Popen(
-        AUDIO_STT_COMMAND,
+        AUDIO_STT_COMMAND + ["./recordings/command.wav"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
     )
 
-    parsed = {}
+    detections = detector.detect(frame)
 
+    parsed = {}
     for line in proc.stdout:
         print(line, end="", flush=True)
         
@@ -99,12 +98,15 @@ def get_audio_text():
             parsed = json.loads(line)
             break
 
-    return parsed.get("text", "")
+    return parsed.get("text", ""), detections
 
-def call_models():
-    text = get_audio_text()
-    prediction = audio_model.predict(text)
-    print(text, prediction)
+def call_models(frame):
+    audio_text, video_bboxes = parse_recordings(frame)
+    audio_prediction = audio_model.predict(audio_text)
+    detected_bins = read_and_classify_labels(frame, video_bboxes, audio_model)
+    
+    print(audio_text, audio_prediction)
+    print(detected_bins)
     
 def send_to_arm():
     pass
@@ -141,8 +143,8 @@ def send_to_arm():
 def main():
     while True:
         # listen_wakeword()
-        # take_recordings()
-        call_models()
+        frame = take_recordings()
+        call_models(frame)
         input()
 
 if __name__ == "__main__":
