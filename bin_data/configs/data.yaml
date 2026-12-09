@@ -1,6 +1,7 @@
-path: /bin_data
-train: jpgs/train
-validate: jpgs/validate
+path:  C:\Users\Marck\Documents\GitHub\EGR-444-Final-Project\bin_data
+train: images/train
+val: images/val
 
 # Bin names will go here
 names:
+  0: text

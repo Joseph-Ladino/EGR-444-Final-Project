@@ -10,8 +10,12 @@ compile_commands.json
 # env
 .venv-download/
 .venv/
-bin_data/jpgs/*.jpeg
-
+bin_data/images/*.jpeg
+bin_data/images/train/*.jpg
+bin_data/images/val/*.jpg
+bin_data/labels/train/*.txt
+bin_data/labels/val/*.txt
+*.jpeg
 # misc
 **/__pycache__/
 .DS_Store4
