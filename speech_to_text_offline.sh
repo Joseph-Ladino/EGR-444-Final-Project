@@ -1,7 +1,7 @@
 # cd /home/pi/sherpa-onnx-precompiled
 SHERPA_DIR=/home/pi/sherpa-onnx-precompiled
 
-$SHERPA_DIR/bin/sherpa-onnx-offline \
+exec $SHERPA_DIR/bin/sherpa-onnx-offline \
   --print-args=false \
   --encoder=$SHERPA_DIR/sherpa-onnx-zipformer-en-2023-06-26/encoder-epoch-99-avg-1.int8.onnx \
   --decoder=$SHERPA_DIR/sherpa-onnx-zipformer-en-2023-06-26/decoder-epoch-99-avg-1.onnx \

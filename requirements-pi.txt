@@ -6,3 +6,6 @@ scipy
 av<19
 rapidocr
 onnxruntime
+RPi.GPIO
+gpiozero
+pyserial

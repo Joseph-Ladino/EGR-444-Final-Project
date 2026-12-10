@@ -2,30 +2,49 @@ import subprocess
 import json
 import numpy as np
 import cv2
+import os
+import signal
+import time
+import serial
 
 from audio.src.predict import IntentPredictor
 from onnxdetector import ONNXDetector
 from labelocr import read_and_classify_labels
+from ultrasonic import get_distance
+from audio_preprocess import clean_and_normalize_wav
+from coordinateutil import pixel_to_world
 
 WAKEWORD_COMMAND = ["bash", "./stream_wakeword.sh"]
 
+AUDIO_RECORD_FILEPATH = "./recordings/command.wav"
 AUDIO_RECORD_DURATION = 5 # seconds
-AUDIO_RECORD_COMMAND = ["arecord", "-r", "16000", "-f", "S16_LE", "-d", str(AUDIO_RECORD_DURATION), "./recordings/command.wav"]
+AUDIO_RECORD_COMMAND = [
+    "arecord", 
+    "-r", "16000", 
+    "-f", "S16_LE", 
+    "-D", "plughw:3,0",
+    "-d", str(AUDIO_RECORD_DURATION), 
+    AUDIO_RECORD_FILEPATH,
+]
 
 AUDIO_STT_COMMAND = ["bash", "./speech_to_text_moonlight.sh"]
 
-VIDEO_RECORD_NUMBER_STILLS = 3
+
+# defaults to capturing at full OV5647 resolution 2592x1944
 VIDEO_RECORD_COMMAND = [
     "rpicam-still",
     "--nopreview",
-    "-t", "500",          # 500ms AE/AWB warmup (way better than --immediate)
-    "--width", "1920",
-    "--height", "1080",
+    "-t", "500",          # 500ms camera warmup
     "--encoding", "jpg",
     "--output", "-",      # write JPEG bytes to stdout instead of disk
 ]
 
-audio_model = IntentPredictor("./audio/checkpoints/encoder2_best.pt")
+ARM_SERIAL_PORT = "/dev/ttyUSB0"
+ARM_SERIAL_BAUD = 115200
+ARM_SERIAL_DONE = "DONE!!!"
+arm_serial = serial.Serial(ARM_SERIAL_PORT, ARM_SERIAL_BAUD, timeout=10)
+
+audio_model = IntentPredictor("./audio/checkpoints/tcn_bin_classifier.pt")
 detector = ONNXDetector("./model_full.onnx", imgsz=640, conf_thresh=0.4)
 
 def listen_wakeword():
@@ -37,28 +56,43 @@ def listen_wakeword():
         bufsize=1,
     )
 
-    passed_logs = False
-    for line in proc.stdout:
-        print(line, end="", flush=True)
-        
-        if line.find("Use recording device") != -1:
-            passed_logs = True
-            print("DONE WITH LOGS")
-            continue
+    try:
+        passed_logs = False
+        for line in proc.stdout:
+            # print(line, end="", flush=True)
+            
+            if line.find("Use recording device") != -1:
+                passed_logs = True
+                print("SAY ROBOT JUST SAY ROBOT")
+                continue
 
-        if not passed_logs:
-            continue
+            if not passed_logs:
+                continue
 
-        if line.find("keyword") != -1:
-            print("DETECTED")
-            break
+            if line.find("keyword") != -1:
+                print("DETECTED")
+                break
+    finally:
+        # fully kill wakeword model
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
 
-    proc.terminate()
+        # additional time to release microphone driver
+        time.sleep(0.3)
 
 
 # returns captured video frame, audio saved to recordings/command.wav
 def take_recordings():
     audio_proc = subprocess.Popen(AUDIO_RECORD_COMMAND)
+
+    # move arm out of the way before taking picture of bins
+    arm_serial.write(b"neutral\n")
+    time.sleep(1.5)
     
     # Grab the frame immediately while audio is recording
     video_proc = subprocess.Popen(
@@ -77,11 +111,13 @@ def take_recordings():
         audio_proc.terminate()
         print("ERROR RECORDING AUDIO")
 
+    clean_and_normalize_wav(AUDIO_RECORD_FILEPATH, trim_sec = 0.1)
+
     return frame
 
 def parse_recordings(frame):
     proc = subprocess.Popen(
-        AUDIO_STT_COMMAND + ["./recordings/command.wav"],
+        AUDIO_STT_COMMAND + [AUDIO_RECORD_FILEPATH],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -90,15 +126,16 @@ def parse_recordings(frame):
 
     detections = detector.detect(frame)
 
-    parsed = {}
+    segments = []
     for line in proc.stdout:
-        print(line, end="", flush=True)
-        
-        if line.find("{ \"text\":") != -1:
-            parsed = json.loads(line)
-            break
+        if " -- " in line and ":" in line:
+            segments.append(line.split(":", 1)[1].strip())
 
-    return parsed.get("text", ""), detections
+    proc.wait()
+
+    text = " ".join(segments)
+    print(text)
+    return text, detections
 
 def call_models(frame):
     audio_text, video_bboxes = parse_recordings(frame)
@@ -106,11 +143,28 @@ def call_models(frame):
     detected_bins = read_and_classify_labels(frame, video_bboxes, audio_model)
     
     print(audio_text, audio_prediction)
-    print(detected_bins)
-    
-def send_to_arm():
-    pass
+    # print(detected_bins)
 
+    for dbin in detected_bins:
+        if dbin["bin_id"] == audio_prediction["label"]:
+            return dbin
+
+    return None
+    
+def send_to_arm(cx, cy, distance):
+    # X-axis directly forward
+    # Y-axis toward side without camera
+    # Z-axis directly up
+
+    bin_world_pos = pixel_to_world(cx, cy, distance)
+
+    print(bin_world_pos)
+
+    x, y, z = bin_world_pos
+
+    arm_serial.write((f"set {x} {y} {z}\n").encode())
+    # log = arm_serial.read_until(ARM_SERIAL_DONE.encode())
+    # print(log.decode("UTF-8"))
 
 """
     Steps:
@@ -130,7 +184,7 @@ def send_to_arm():
                 - pass each still into donkeysmall text identification model
                 - feed outputted bounding boxes into label grouping script
                 - collect bounding boxes and process with OCR for bin label names
-                - feed label names back into bin classifier to determine bin_id s
+                - regex magic to determine bin_id from label directly (speech trained model wasn't very accurate with label text)
             - joint:
                 - match spoken bin_id with bounding box for bin
         4. Send coordinates:
@@ -141,11 +195,25 @@ def send_to_arm():
 """
 
 def main():
-    while True:
-        # listen_wakeword()
-        frame = take_recordings()
-        call_models(frame)
-        input()
+    try:
+        
+        while True:
+            listen_wakeword()
+            frame = take_recordings()
+            dbin = call_models(frame)
+            distance = get_distance()
+            if dbin == None:
+                print("NO MATCHING BIN FOUND")
+                continue
+            
+            print(dbin)
+
+            cx, cy = dbin["center_px"]
+            send_to_arm(cx, cy, distance)
+        
+        # input()
+    finally:
+        arm_serial.close()
 
 if __name__ == "__main__":
     main()
