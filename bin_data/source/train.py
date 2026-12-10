@@ -5,7 +5,17 @@ weights = hf_hub_download("RoyRud1902/yolo11n-text", "best.pt")
 model = YOLO(weights)
 
 def main(): 
-    model.train(data="configs/data.yaml", imgsz=640, epochs=50, patience=15, workers=0, device=0)
+    model.train(
+    data="bin_data/configs/data.yaml",
+    imgsz=960,
+    batch=16,
+    epochs=6,
+    patience=15,
+    fliplr=0.0,
+    workers=8,
+    cache="ram",
+    device=0,
+)
     
 if __name__ == "__main__":
     main()

@@ -1,7 +1,38 @@
-path:  C:\Users\Marck\Documents\GitHub\EGR-444-Final-Project\bin_data
+path:  C:\Users\Marck\Documents\GitHub\EGR-444-Final-Project\bin_data_sub
 train: images/train
 val: images/val
 
 # Bin names will go here
 names:
-  0: text
+  # Resistors
+  0: resistor_220
+  1: resistor_330
+  2: resistor_470
+  3: resistor_680
+  4: resistor_1K
+  5: resistor_1.5K
+  6: resistor_2.2K
+  7: resistor_3.3K
+  8: resistor_4.7K
+  9: resistor_6.8K
+  10: resistor_10K
+  11: resistor_15K
+  12: resistor_22K
+  13: resistor_33K
+  14: resistor_47K
+  15: resistor_68K
+  16: resistor_100K
+  17: resistor_220K
+  18: resistor_470K
+  19: resistor_1M
+  # Capacitors
+  20: capacitor_0.1uF_50V
+  21: capacitor_0.22uF_50V
+  22: capacitor_0.33uF_50V
+  23: capacitor_0.47uF_50V
+  24: capacitor_1uF_50V
+  25: capacitor_1uF_100V
+  26: capacitor_2.2uF_50V
+  27: capacitor_2.2uF_100V
+  28: capacitor_3.3uF_50V
+  29: capacitor_4.7uF_100V
