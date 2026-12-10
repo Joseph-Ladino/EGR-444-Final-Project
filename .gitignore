@@ -35,3 +35,8 @@ IMG_0473.mp4
 # misc
 **/__pycache__/
 .DS_Store4
+.venv
+__pycache__
+recordings/*.wav
+recordings/*.png
+recordings/*.jpg

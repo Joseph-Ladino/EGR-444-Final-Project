@@ -1,0 +1,18 @@
+data:
+  csv_path: data/tcn_training_data.csv
+  bin_ids_path: data/BIN_IDS.txt
+  ckpt_path: checkpoints/encoder2_best.pt
+model:
+  type: encoder
+seed: 42
+batch_size: 128
+epochs: 20 # change from 8 to 20
+lr: 0.001
+weight_decay: 0.01
+max_len: 64
+d_model: 96 # change from 64 to 96
+nhead: 4
+num_layers: 2
+dim_feedforward: 128
+dropout: 0.1
+pad_idx: 0
