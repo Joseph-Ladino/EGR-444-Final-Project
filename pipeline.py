@@ -5,14 +5,16 @@ import cv2
 import os
 import signal
 import time
-# import serial
+import serial
 
 from audio.src.predict import IntentPredictor
+# from labelocr import read_and_classify_labels
 from integration.onnxdetector import ONNXDetector
-from integration.labelocr import read_and_classify_labels
 from integration.ultrasonic import get_distance
 from integration.audio_preprocess import clean_and_normalize_wav
 from integration.coordinateutil import pixel_to_world
+
+from integration.bindetections import BinMapper, bins_from_detections
 
 WAKEWORD_COMMAND = ["bash", "./integration/stream_wakeword.sh"]
 
@@ -39,13 +41,14 @@ VIDEO_RECORD_COMMAND = [
     "--output", "-",      # write JPEG bytes to stdout instead of disk
 ]
 
-ARM_SERIAL_PORT = "/dev/ttyUSB0"
+ARM_SERIAL_PORT = "/dev/ttyUSB1"
 ARM_SERIAL_BAUD = 115200
 ARM_SERIAL_DONE = "DONE!!!"
 arm_serial = serial.Serial(ARM_SERIAL_PORT, ARM_SERIAL_BAUD, timeout=10)
 
 audio_model = IntentPredictor("./audio/checkpoints/tcn_bin_classifier.pt")
-detector = ONNXDetector("./model_full.onnx", imgsz=640, conf_thresh=0.4)
+detector = ONNXDetector("./bin_data/runs/train24/weights/best.onnx", imgsz=1280, conf_thresh=0.4)
+bin_mapper = BinMapper(detector.session)
 
 def listen_wakeword():
     proc = subprocess.Popen(
@@ -140,10 +143,11 @@ def parse_recordings(frame):
 def call_models(frame):
     audio_text, video_bboxes = parse_recordings(frame)
     audio_prediction = audio_model.predict(audio_text)
-    detected_bins = read_and_classify_labels(frame, video_bboxes, audio_model)
+    # detected_bins = read_and_classify_labels(frame, video_bboxes, audio_model)
+    detected_bins = bins_from_detections(video_bboxes, bin_mapper)
     
     print(audio_text, audio_prediction)
-    # print(detected_bins)
+    print(detected_bins)
 
     for dbin in detected_bins:
         if dbin["bin_id"] == audio_prediction["label"]:
