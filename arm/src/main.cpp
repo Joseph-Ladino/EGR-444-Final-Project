@@ -73,8 +73,9 @@ void set_arm_joints(Eigen::VectorXf &rads) {
 }
 
 void set_arm_neutral() {
-    Eigen::VectorXf initial{{0.0f, PI - PHI_L3_L4, PI + PHI_L3_L4, -PI / 2.0f, 0.0f}};
+    Eigen::VectorXf initial{{0.0f, PI - PHI_L3_L4 - 0.01, PHI_L3_L4 - PI + 0.01, -PI / 2.0f, 0.0f}};
     arm.setJointPositions(initial);
+    set_arm_joints(initial);
 }
 
 // pitch_rad:  0 = horizontal outward, +PI/2 = straight up, -PI/2 = straight down
@@ -96,23 +97,33 @@ Eigen::Matrix4f
     return T;
 }
 
-bool move_to(float x, float y, float z, float pitch_rad = 0.0f, float roll_rad = 0.0f) {
-    Eigen::Matrix4f target = make_target_transform(x, y, z, pitch_rad, roll_rad);
-    Eigen::VectorXf solution(5);
+bool move_to(
+    float x,
+    float y,
+    float z,
+    float pitch_rad = 0.0f,
+    float roll_rad = 0.0f,
+    int steps = 40,
+    int step_delay_ms = 20
+) {
+    Eigen::VectorXf start_q = arm.getJointPositions();
+    Eigen::VectorXf end_q(5);
 
-    // Use a mm-appropriate tolerance (0.5f) instead of the 1e-3 default
-    bool ok = inverse_kinematics(arm, target, solution, 0.5f, 1000);
-
-    if (ok) {
-        set_arm_joints(solution);
-        Serial.print("IK solved: ");
-        RoboticsUtils::print_vector(solution);
-    } else {
-        // Kinematics.cpp mutates `arm` during failed loops without restoring it
-        arm.setJointPositions(solution); // `solution` holds initial_q on failure
-        Serial.println("IK failed to converge");
+    if (!inverse_kinematics(
+            arm, make_target_transform(x, y, z, pitch_rad, roll_rad), end_q, 0.5f, 1000
+        )) {
+        arm.setJointPositions(end_q);
+        return false;
     }
-    return ok;
+
+    for (int i = 1; i <= steps; ++i) {
+        float t = static_cast<float>(i) / steps;
+        Eigen::VectorXf q = start_q + t * (end_q - start_q);
+        set_arm_joints(q);
+        delay(step_delay_ms);
+    }
+
+    return true;
 }
 
 void setup() {
@@ -151,18 +162,10 @@ void setup() {
     set_arm_neutral();
 }
 
-uint32_t last_set = 0;
 void loop() {
-    uint32_t now = millis();
-    if (now - last_set > 1000) {
-        last_set = now;
-
-        auto rads = arm.getJointPositions();
-        set_arm_joints(rads);
-    }
-
     if (Serial.available() > 0) {
         auto cmd = Serial.readStringUntil('\n');
+        if(cmd.startsWith("neutral")) set_arm_neutral();
         if(cmd.startsWith("set ")) {
             auto subcmd = cmd.substring(4);
             auto end_x_idx = subcmd.indexOf(' ');
@@ -175,6 +178,8 @@ void loop() {
             Serial.printf("setting arm to %.1f %.1f %.1f \n", x, y, z);
 
             bool success = move_to(x, y, z);
+            
+            Serial.println("DONE!!!");
 
             if(!success) {
                 Serial.println("Unable to solve IK");
