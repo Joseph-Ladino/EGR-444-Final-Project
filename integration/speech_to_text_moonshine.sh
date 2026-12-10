@@ -8,3 +8,4 @@ $SHERPA_DIR/bin/sherpa-onnx-vad-with-offline-asr \
   --moonshine-merged-decoder=$SHERPA_DIR/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/decoder_model_merged.ort \
   --tokens=$SHERPA_DIR/sherpa-onnx-moonshine-base-en-quantized-2026-02-27/tokens.txt \
   "$1" 2>/dev/null
+    

@@ -5,16 +5,16 @@ import cv2
 import os
 import signal
 import time
-import serial
+# import serial
 
 from audio.src.predict import IntentPredictor
-from onnxdetector import ONNXDetector
-from labelocr import read_and_classify_labels
-from ultrasonic import get_distance
-from audio_preprocess import clean_and_normalize_wav
-from coordinateutil import pixel_to_world
+from integration.onnxdetector import ONNXDetector
+from integration.labelocr import read_and_classify_labels
+from integration.ultrasonic import get_distance
+from integration.audio_preprocess import clean_and_normalize_wav
+from integration.coordinateutil import pixel_to_world
 
-WAKEWORD_COMMAND = ["bash", "./stream_wakeword.sh"]
+WAKEWORD_COMMAND = ["bash", "./integration/stream_wakeword.sh"]
 
 AUDIO_RECORD_FILEPATH = "./recordings/command.wav"
 AUDIO_RECORD_DURATION = 5 # seconds
@@ -27,7 +27,7 @@ AUDIO_RECORD_COMMAND = [
     AUDIO_RECORD_FILEPATH,
 ]
 
-AUDIO_STT_COMMAND = ["bash", "./speech_to_text_moonlight.sh"]
+AUDIO_STT_COMMAND = ["bash", "./integration/speech_to_text_moonshine.sh"]
 
 
 # defaults to capturing at full OV5647 resolution 2592x1944
@@ -150,7 +150,7 @@ def call_models(frame):
             return dbin
 
     return None
-    
+
 def send_to_arm(cx, cy, distance):
     # X-axis directly forward
     # Y-axis toward side without camera
