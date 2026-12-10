@@ -26,6 +26,8 @@ bin_data/runs/train9
 bin_data/runs/train11
 bin_data/runs/train16
 bin_data/runs/train17
+bin_data/runs/train19
+bin_data/runs/train23
 /bin_data_sub
 # Ignore video file
 IMG_0473.mp4

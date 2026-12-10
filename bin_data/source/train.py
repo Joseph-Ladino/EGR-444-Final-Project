@@ -7,13 +7,13 @@ model = YOLO(weights)
 def main(): 
     model.train(
     data="bin_data/configs/data.yaml",
-    imgsz=960,
-    batch=16,
-    epochs=6,
+    imgsz=1280,
+    batch=8,
+    epochs=20,
     patience=15,
     fliplr=0.0,
-    workers=8,
-    cache="ram",
+    workers=4,
+    cache="disk",
     device=0,
 )
     
