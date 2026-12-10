@@ -1,3 +1,40 @@
+.pio
+.cache
+.dummy
+.vscode/.browse.c_cpp.db*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch
+compile_commands.json
+
+# env
+.venv-download/
+.venv/
+yolo11n.pt
+
+#Ignore all files that are too big or are not needed for the github. 10k+ images
+bin_data/images/*.jpeg
+bin_data/images/train/*.jpg
+bin_data/images/val/*.jpg
+bin_data/labels/train/*.txt
+bin_data/labels/val/*.txt
+bin_data/labels_old
+/old
+bin_data/runs/merged_preview
+bin_data/runs/merged_preview_val
+bin_data/runs/train9
+bin_data/runs/train11
+bin_data/runs/train16
+bin_data/runs/train17
+bin_data/runs/train19
+bin_data/runs/train23
+/bin_data_sub
+# Ignore video file
+IMG_0473.mp4
+*.jpeg
+# misc
+**/__pycache__/
+.DS_Store4
 .venv
 __pycache__
 recordings/*.wav

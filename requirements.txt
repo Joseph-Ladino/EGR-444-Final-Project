@@ -1,3 +1,10 @@
+ultralytics==8.3.221
+numpy==1.26.4
+torch==2.14.0
+huggingface-hub==0.23.4
+easyocr
+opencv-python
+onnx
 numpy
 torch==2.6.0
 PyYAML
